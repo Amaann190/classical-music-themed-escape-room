@@ -26,11 +26,7 @@ function getResetButton(saveResult) {
 }
 
 describe('Reset progress button', () => {
-  it('is disabled when the save is from a newer version', () => {
-    expect(getResetButton(SAVE_RESULT.NEWER_SAVE)).toContain('disabled')
-  })
-
-  it.each([SAVE_RESULT.SAVED, SAVE_RESULT.FAILED])(
+  it.each(Object.values(SAVE_RESULT))(
     'can be used when the save result is "%s"',
     (saveResult) => {
       expect(getResetButton(saveResult)).not.toContain('disabled')

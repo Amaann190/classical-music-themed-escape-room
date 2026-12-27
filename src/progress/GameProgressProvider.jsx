@@ -3,6 +3,7 @@ import rooms from '../data/rooms'
 import { isRoomUnlocked as isRoomUnlockedInCore } from './progress'
 import {
   loadSolvedPuzzleIds,
+  resetSave,
   SAVE_RESULT,
   saveSolvedPuzzleIds,
 } from './progressStorage'
@@ -22,8 +23,8 @@ function GameProgressProvider({ children }) {
     )
   }, [])
 
-  const reset = useCallback(() => {
-    const result = saveSolvedPuzzleIds([])
+  const reset = useCallback((options) => {
+    const result = resetSave(options)
     setSaveResult(result)
 
     // Another tab may have saved from a newer version since the last save here.
@@ -31,6 +32,8 @@ function GameProgressProvider({ children }) {
     if (result !== SAVE_RESULT.NEWER_SAVE) {
       setSolvedPuzzleIds([])
     }
+
+    return result
   }, [])
 
   const value = useMemo(() => {

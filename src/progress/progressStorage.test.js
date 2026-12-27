@@ -3,6 +3,7 @@ import {
   loadSolvedPuzzleIds,
   PROGRESS_STORAGE_KEY,
   PROGRESS_VERSION,
+  resetSave,
   SAVE_RESULT,
   saveSolvedPuzzleIds,
 } from './progressStorage'
@@ -17,6 +18,11 @@ function createStorage(initialValue) {
     setItem(key, value) {
       if (key === PROGRESS_STORAGE_KEY) {
         stored = value
+      }
+    },
+    removeItem(key) {
+      if (key === PROGRESS_STORAGE_KEY) {
+        stored = null
       }
     },
     getStored() {
@@ -158,7 +164,9 @@ describe('saving across game versions', () => {
     const newerSave = savedProgress({ version: PROGRESS_VERSION + 1 })
     const storage = createStorage(newerSave)
 
-    expect(saveSolvedPuzzleIds([], storage)).toBe(SAVE_RESULT.NEWER_SAVE)
+    expect(saveSolvedPuzzleIds(['piano-scales'], storage)).toBe(
+      SAVE_RESULT.NEWER_SAVE,
+    )
     expect(storage.getStored()).toBe(newerSave)
   })
 
@@ -184,5 +192,51 @@ describe('saving across game versions', () => {
       version: PROGRESS_VERSION,
       solvedPuzzleIds: ['key-signature'],
     })
+  })
+})
+
+describe('resetSave', () => {
+  const freshSave = { version: PROGRESS_VERSION, solvedPuzzleIds: [] }
+
+  it('clears a save with the current version', () => {
+    const storage = createStorage(savedProgress())
+
+    expect(resetSave(undefined, storage)).toBe(SAVE_RESULT.SAVED)
+    expect(JSON.parse(storage.getStored())).toEqual(freshSave)
+  })
+
+  it('leaves a newer save untouched unless told to delete it', () => {
+    const newerSave = savedProgress({ version: PROGRESS_VERSION + 1 })
+    const storage = createStorage(newerSave)
+
+    expect(resetSave(undefined, storage)).toBe(SAVE_RESULT.NEWER_SAVE)
+    expect(storage.getStored()).toBe(newerSave)
+  })
+
+  it('replaces a newer save with a fresh one that can be saved to', () => {
+    const storage = createStorage(
+      savedProgress({ version: PROGRESS_VERSION + 1 }),
+    )
+
+    expect(resetSave({ deleteNewerSave: true }, storage)).toBe(
+      SAVE_RESULT.SAVED,
+    )
+    expect(JSON.parse(storage.getStored())).toEqual(freshSave)
+
+    expect(saveSolvedPuzzleIds(['key-signature'], storage)).toBe(
+      SAVE_RESULT.SAVED,
+    )
+    expect(loadSolvedPuzzleIds(storage)).toEqual(['key-signature'])
+  })
+
+  it('reports that saving failed when storage is blocked', () => {
+    const blocked = () => {
+      throw new Error('Storage is blocked')
+    }
+    const storage = { getItem: blocked, setItem: blocked, removeItem: blocked }
+
+    expect(resetSave({ deleteNewerSave: true }, storage)).toBe(
+      SAVE_RESULT.FAILED,
+    )
   })
 })

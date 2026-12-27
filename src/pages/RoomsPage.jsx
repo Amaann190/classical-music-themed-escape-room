@@ -9,6 +9,7 @@ import SaveWarning from '../components/SaveWarning'
 
 function RoomsPage() {
   const { saveResult, isRoomUnlocked, isSolved, reset } = useGameProgress()
+  const isNewerSave = saveResult === SAVE_RESULT.NEWER_SAVE
   const revealRef = useRef(null)
   useRevealOnScroll(revealRef)
   const [showConfirmation, setShowConfirmation] = useState(false)
@@ -21,6 +22,19 @@ function RoomsPage() {
     setShowConfirmation(false)
     resetButtonRef.current?.focus()
   }, [])
+
+  const confirmReset = () => {
+    // Only delete a newer save if the popup has already warned about it.
+    const result = reset({ deleteNewerSave: isNewerSave })
+
+    if (result === SAVE_RESULT.NEWER_SAVE) {
+      // The popup now shows the warning, so let the player choose again.
+      cancelButtonRef.current?.focus()
+      return
+    }
+
+    closeConfirmation()
+  }
 
   useEffect(() => {
     if (!showConfirmation) {
@@ -44,7 +58,6 @@ function RoomsPage() {
           type="button"
           className="reset-progress-button"
           ref={resetButtonRef}
-          disabled={saveResult === SAVE_RESULT.NEWER_SAVE}
           aria-haspopup="dialog"
           aria-expanded={showConfirmation}
           aria-controls={showConfirmation ? 'reset-confirmation' : undefined}
@@ -65,17 +78,13 @@ function RoomsPage() {
             }}
           >
             <p id="reset-confirmation-title">Are you sure?</p>
-            <p id="reset-confirmation-description">
-              This will clear all your progress.
+            <p id="reset-confirmation-description" aria-live="polite">
+              {isNewerSave
+                ? 'Your saved progress is from a newer version of the game. Refresh first: that may bring it back. Resetting will delete it for good.'
+                : 'This will clear all your progress.'}
             </p>
             <div className="reset-confirmation-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  reset()
-                  closeConfirmation()
-                }}
-              >
+              <button type="button" onClick={confirmReset}>
                 Reset
               </button>
               <button

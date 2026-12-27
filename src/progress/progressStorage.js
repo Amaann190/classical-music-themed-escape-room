@@ -73,3 +73,18 @@ export function saveSolvedPuzzleIds(solvedPuzzleIds, storage) {
     return SAVE_RESULT.FAILED
   }
 }
+
+// A newer save is left alone unless deleteNewerSave is true. Only pass that once
+// the player has been warned that it will be deleted.
+export function resetSave({ deleteNewerSave = false } = {}, storage) {
+  if (deleteNewerSave) {
+    try {
+      const store = storage ?? globalThis.localStorage
+      store.removeItem(PROGRESS_STORAGE_KEY)
+    } catch {
+      // Storage is blocked, which saving reports below.
+    }
+  }
+
+  return saveSolvedPuzzleIds([], storage)
+}

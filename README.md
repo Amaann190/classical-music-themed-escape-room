@@ -136,9 +136,11 @@ In `ExampleRoom.module.css`:
 
 ```css
 .roomContainer {
-  padding: 20px;
+    padding: var(--space-3);
 }
 ```
+
+Use the spacing, corner radius and shadow variables in `src/index.css` instead of fixed values in new room stylesheets.
 
 ## Contributing
 
